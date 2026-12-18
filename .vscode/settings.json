@@ -1,8 +1,0 @@
-{
-  "yaml.schemas": {
-    "./schemas/deeplatform.schema.json": [
-      "configs/**/*.yaml",
-      "configs/**/*.yml"
-    ]
-  }
-}
