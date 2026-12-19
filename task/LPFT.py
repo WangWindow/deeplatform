@@ -18,7 +18,7 @@ from pathlib import Path
 import math
 import json
 import datetime
-import joblib
+from core.experiment.scalers import save_scalers
 from sklearn.metrics import mean_absolute_error, mean_absolute_percentage_error, root_mean_squared_error
 from safetensors.torch import load_file
 
@@ -50,8 +50,7 @@ class LPFT(Task):
         vali_data, vali_loader = datafactory.get_dataset_loader('val', label_scaler = label_scaler, life_class_scaler = life_class_scaler)
         print("Loading test samples......")
         test_data, test_loader = datafactory.get_dataset_loader('test', label_scaler = label_scaler, life_class_scaler = life_class_scaler)
-        joblib.dump(label_scaler, f'{self.checkpoint_path}/label_scaler')
-        joblib.dump(life_class_scaler, f'{self.checkpoint_path}/life_class_scaler')
+        save_scalers(self.checkpoint_path, label_scaler, life_class_scaler)
 
         #LP 阶段
         model_optim = context.optimizer_LP.build()

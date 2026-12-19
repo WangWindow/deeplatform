@@ -99,7 +99,7 @@ class TrainingHookControlTests(unittest.TestCase):
             events.append('metrics')
             original_log(*args)
 
-        with patch('task.batteryLife_run.joblib.dump'), \
+        with patch('task.batteryLife_run.save_scalers'), \
              patch.object(task, 'log_epoch_result', side_effect=log_epoch) as log, \
              patch.object(task, 'save_checkpoint', side_effect=lambda *args: events.append('checkpoint')) as save, \
              redirect_stdout(io.StringIO()):
