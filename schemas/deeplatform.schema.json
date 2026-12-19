@@ -355,6 +355,14 @@
                 "num_workers": {
                   "description": "可省略，使用构造默认值。 默认值：8。",
                   "default": 8
+                },
+                "split_dir": {
+                  "description": "可省略，使用构造默认值。 默认值：null。",
+                  "default": null
+                },
+                "data_root": {
+                  "description": "可省略，使用构造默认值。 默认值：\"/data/BatteryLife_Processed\"。",
+                  "default": "/data/BatteryLife_Processed"
                 }
               },
               "additionalProperties": false,
@@ -441,6 +449,14 @@
                 "log_eol": {
                   "description": "可省略，使用构造默认值。 默认值：false。",
                   "default": false
+                },
+                "split_dir": {
+                  "description": "可省略，使用构造默认值。 默认值：null。",
+                  "default": null
+                },
+                "raw_root": {
+                  "description": "可省略，使用构造默认值。 默认值：null。",
+                  "default": null
                 }
               },
               "additionalProperties": false,

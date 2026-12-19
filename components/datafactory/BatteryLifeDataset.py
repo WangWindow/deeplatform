@@ -12,9 +12,10 @@ from core.register.registryhub import R
 from torch.utils.data import Dataset, DataLoader
 from sklearn.preprocessing import StandardScaler
 from utils.augmentation import BatchAugmentation_battery_revised
+from components.datafactory import curves
 import numpy as np
+import polars as pl
 import shutil
-import pandas as pd
 from utils.sync_flat_symlinks import sync_flat_symlinks
 
 
@@ -89,7 +90,7 @@ class BatteryLifeDataSplit:
 @R.dataFactory.register
 class BatteryLifeDatasetFactory:
     def __init__(self, dataset, eval_cycle_max, eval_cycle_min, root_path, seq_len, charge_discharge_len, early_cycle_threshold,
-                 weighted_loss, batch_size, num_workers = 8):
+                 weighted_loss, batch_size, num_workers = 8, split_dir = None, data_root = '/data/BatteryLife_Processed'):
         self.label_scaler = None
         self.raw_labels = None
         self.weights = None
@@ -115,8 +116,7 @@ class BatteryLifeDatasetFactory:
         self.seq_len = seq_len
         self.charge_discharge_len = charge_discharge_len
         self.early_cycle_threshold = early_cycle_threshold
-        self.need_keys = ['current_in_A', 'voltage_in_V', 'charge_capacity_in_Ah',
-                          'discharge_capacity_in_Ah', 'time_in_s']
+        self.split_dir = split_dir
         with Path(__file__).with_name('life_classes.json').open(encoding='utf-8') as fp:
             self.life_classes = json.load(fp)
         self.KDE_samples = []
@@ -124,22 +124,20 @@ class BatteryLifeDatasetFactory:
         self.train_files, self.val_files, self.test_files = self.get_split_files(dataset)
         self.batch_size = batch_size
         self.num_workers = num_workers
-        #将seen_unseen_labelsseen_unseen_labels的文件合并在一起
+        #合并 seen_unseen_labels 下的文件。结果只保留在内存中，不改写 root_path 下的文件
         seen_unseen_folder = Path(root_path + '/seen_unseen_labels')
         merged = {}
         for f in sorted(seen_unseen_folder.glob("*.json")):
-            if f.name == "all_seen_unseen_labels.json":  # 跳过输出文件本身
+            if f.name == "all_seen_unseen_labels.json":  # 旧版本写出的合并结果
                 continue
             with open(f, encoding="utf-8") as fp:
                 data = json.load(fp)
             merged.update(data)
-        with open(seen_unseen_folder / "all_seen_unseen_labels.json", "w", encoding="utf-8") as fp:
-            json.dump(merged, fp, ensure_ascii=False, indent=2)
-        #软链接合并所有的电池文件
-        src = '/data/BatteryLife_Processed'
+        self.seen_unseen_record = merged
+        #软链接合并所有的电池文件，原始数据的根目录由 data_root 指定
         dst = self.root_path + '/data'
         exclude = ['Life labels', '__pycache__', 'life_bank_cache', 'seen_unseen_labels', 'READMEs']
-        sync_flat_symlinks(src, dst, exclude)
+        sync_flat_symlinks(data_root, dst, exclude)
         #合并所有标签
         self.all_file_life_labels = {}
         labels_folder = Path(root_path + '/Life labels')
@@ -150,7 +148,7 @@ class BatteryLifeDatasetFactory:
 
 
     def get_split_files(self, dataset):
-        split = BatteryLifeDataSplit()
+        split = BatteryLifeDataSplit(getattr(self, 'split_dir', None))
         train = split.split_record.get(dataset)['train']
         val = split.split_record.get(dataset)['val']
         test = split.split_record.get(dataset)['test']
@@ -166,7 +164,7 @@ class BatteryLifeDatasetFactory:
             self.files = [i for i in self.val_files]
         elif flag == 'test':
             self.files = [i for i in self.test_files]
-            self.unseen_seen_record = json.load(open(f'{self.root_path}/seen_unseen_labels/all_seen_unseen_labels.json'))
+            self.unseen_seen_record = self.seen_unseen_record
         (self.total_charge_discharge_curves, self.total_curve_attn_masks, self.total_labels, self.unique_labels, self.class_labels,
          self.total_dataset_ids, self.total_cj_aug_charge_discharge_curves, self.total_seen_unseen_IDs, self.total_filenames) = self.read_data()
         self.KDE_samples = copy.deepcopy(self.total_labels) if flag == 'train' else []
@@ -215,28 +213,19 @@ class BatteryLifeDatasetFactory:
         method can be ['1/n', '1/log(x+1)', 'KDE']
         '''
         if self.weighted_loss and self.flag == 'train':
-            if method == '1/n':
-                indices = list(range(self.__len__()))
-                df = pd.DataFrame()
-                df["label"] = self.total_dataset_ids
-                df.index = indices
-                df = df.sort_index()
-
-                label_to_count = df["label"].value_counts()
-
-                weights = 1.0 / label_to_count[df["label"]].values
-            elif method == '1/log(x+1)':
-                indices = list(range(self.__len__()))
-                df = pd.DataFrame()
-                df["label"] = self.total_dataset_ids
-                df.index = indices
-                df = df.sort_index()
-
-                label_to_count = df["label"].value_counts()
-
-                x = label_to_count[df["label"]].values
-                normalized_x = np.log(x / np.min(x) + 1)
-                weights = 1 / normalized_x
+            if method in ('1/n', '1/log(x+1)'):
+                # 窗口函数保持样本顺序；每条样本的权重由它所属数据集的样本数决定
+                per_label = (
+                    pl.DataFrame({'label': self.total_dataset_ids}, schema={'label': pl.Int64})
+                    .with_columns(pl.col('label').count().over('label').alias('per_label'))
+                    .to_series(1)
+                    .to_numpy()
+                )
+                if method == '1/n':
+                    weights = 1.0 / per_label
+                else:
+                    normalized_x = np.log(per_label / np.min(per_label) + 1)
+                    weights = 1 / normalized_x
             elif method == 'KDE':
                 # Define DenseWeight
                 dw = DenseWeight(alpha=1.0)
@@ -339,48 +328,24 @@ class BatteryLifeDatasetFactory:
 
     def read_cell_df(self, file_name):
         '''
-        read the dataframe of one cell, and drop its formation cycles.
-        In addition, we will resample its charge and discharge curves
+        Read one cell and resample its charge and discharge curves.
         :param file_name: which file needs to be read
-        :return: df, charge_discharge_curves, basic_prompt, eol
+        :return: charge_discharge_curves, eol, nominal_capacity, cj_aug_charge_discharge_curves,
+                 or None when the battery has not reached the end of life
         '''
         data, eol = self.read_cell_data_according_to_prefix(file_name)
         if eol is None:
             # This battery has not reached the end of life
-            return None, None, None, None, None
-        cell_name = file_name.split('.pkl')[0]
+            return None
 
-        if file_name.startswith('RWTH'):
-            nominal_capacity = 1.85
-        elif file_name.startswith('SNL_18650_NCA_25C_20-80'):
-            nominal_capacity = 3.2
-        else:
-            nominal_capacity = data['nominal_capacity_in_Ah']
-        # print(data.keys())
-        cycle_data = data['cycle_data']  # list of cycle data dict
-
-        total_cycle_dfs = []
-        for correct_cycle_index, sub_cycle_data in enumerate(cycle_data):
-            cycle_df = pd.DataFrame()
-            for key in self.need_keys:
-                cycle_df[key] = sub_cycle_data[key]
-            cycle_df['cycle_number'] = correct_cycle_index + 1
-            cycle_df.loc[cycle_df['charge_capacity_in_Ah'] < 0] = np.nan  # deal with outliers in capacity
-            cycle_df.loc[cycle_df['discharge_capacity_in_Ah'] < 0] = np.nan
-            cycle_df.bfill(inplace=True)  # deal with NaN
-            total_cycle_dfs.append(cycle_df)
-
-            correct_cycle_number = correct_cycle_index + 1
-            if correct_cycle_number > self.early_cycle_threshold or correct_cycle_number > eol:
-                break
-
-        df = pd.concat(total_cycle_dfs)
         # obtain the charge and discahrge curves
-        charge_discharge_curves = self.get_charge_discharge_curves(file_name, df, self.early_cycle_threshold,nominal_capacity)
+        charge_discharge_curves = curves.charge_discharge_curves(
+            file_name, data, eol, self.early_cycle_threshold, self.charge_discharge_len)
+        nominal_capacity = curves.nominal_capacity(file_name, data)
         cj_aug_charge_discharge_curves, fm_aug_charge_discharge_curves = self.aug_helper.batch_aug(
             charge_discharge_curves)
 
-        return df, charge_discharge_curves, eol, nominal_capacity, cj_aug_charge_discharge_curves
+        return charge_discharge_curves, eol, nominal_capacity, cj_aug_charge_discharge_curves
 
     def read_samples_from_one_cell(self, file_name):
         '''
@@ -389,10 +354,13 @@ class BatteryLifeDatasetFactory:
         :return: history_sohs, future_sohs, masks, cycles, prompts, charge_data, discharge_data and RPT_masks in each sample
         '''
 
-        df, charge_discharge_curves_data, eol, nominal_capacity, cj_aug_charge_discharge_curves = self.read_cell_df(
-            file_name)
-        if df is None or eol <= self.early_cycle_threshold:
-            print(file_name, df is None)
+        cell = self.read_cell_df(file_name)
+        if cell is None:
+            print(file_name, True)
+            return None, None, None, None, None
+        charge_discharge_curves_data, eol, nominal_capacity, cj_aug_charge_discharge_curves = cell
+        if eol <= self.early_cycle_threshold:
+            print(file_name, False)
             return None, None, None, None, None
 
         # the charge and discharge data
@@ -428,128 +396,6 @@ class BatteryLifeDatasetFactory:
             attn_masks.append(tmp_attn_mask)
 
         return charge_discharge_curves, attn_masks, labels, eol, total_cj_aug_charge_discharge_curves
-
-    def get_charge_discharge_curves(self, file_name, df, early_cycle_threshold, nominal_capacity):
-        '''
-        Get the resampled charge and discharge curves from the dataframe
-        file_name: the file name
-        df: the dataframe for a cell
-        early_cycle_threshold: obtain the charge and discharge curves from the required early cycles
-        '''
-        curves = []
-        unique_cycles = df['cycle_number'].unique()
-        prefix = file_name.split('_')[0]
-        if prefix == 'CALB':
-            prefix = file_name.split('_')[:2]
-            prefix = '_'.join(prefix)
-
-        for cycle in range(1, early_cycle_threshold + 1):
-            if cycle in df['cycle_number'].unique():
-                cycle_df = df.loc[df['cycle_number'] == cycle]
-
-                voltage_records = cycle_df['voltage_in_V'].values
-                current_records = cycle_df['current_in_A'].values
-                current_records_in_C = current_records / nominal_capacity
-                charge_capacity_records = cycle_df['charge_capacity_in_Ah'].values
-                discharge_capacity_records = cycle_df['discharge_capacity_in_Ah'].values
-                time_in_s_records = cycle_df['time_in_s'].values
-
-                cutoff_voltage_indices = np.nonzero(
-                    current_records_in_C >= 0.01)  # This includes constant-voltage charge data, 49th cycle of MATR_b1c18 has some abnormal voltage records
-                charge_end_index = cutoff_voltage_indices[0][
-                    -1]  # after charge_end_index, there are rest after charge, discharge, and rest after discharge data
-
-                cutoff_voltage_indices = np.nonzero(current_records_in_C <= -0.01)
-                discharge_end_index = cutoff_voltage_indices[0][-1]
-
-                # tmp_discharge_capacity_records = max(charge_capacity_records) - discharge_capacity_records
-                if prefix in ['RWTH', 'OX', 'ZN-coin', 'CALB_0', 'CALB_35', 'CALB_45']:
-                    # Every cycle first discharge and then charge
-                    # capacity_in_battery = np.where(charge_capacity_records==0, discharge_capacity_records, charge_capacity_records)
-                    discharge_voltages = voltage_records[:discharge_end_index]
-                    discharge_capacities = discharge_capacity_records[:discharge_end_index]
-                    discharge_currents = current_records[:discharge_end_index]
-                    discharge_times = time_in_s_records[:discharge_end_index]
-
-                    charge_voltages = voltage_records[discharge_end_index:]
-                    charge_capacities = charge_capacity_records[discharge_end_index:]
-                    charge_currents = current_records[discharge_end_index:]
-                    charge_times = time_in_s_records[discharge_end_index:]
-                    charge_current_in_C = charge_currents / nominal_capacity
-
-                    charge_voltages = charge_voltages[np.abs(charge_current_in_C) > 0.01]
-                    charge_capacities = charge_capacities[np.abs(charge_current_in_C) > 0.01]
-                    charge_currents = charge_currents[np.abs(charge_current_in_C) > 0.01]
-                    charge_times = charge_times[np.abs(charge_current_in_C) > 0.01]
-                else:
-                    # Every cycle first charge and then discharge
-                    # capacity_in_battery = np.where(np.logical_and(current_records>=-(nominal_capacity*0.01), discharge_capacity_records<=nominal_capacity*0.01), charge_capacity_records, discharge_capacity_records)
-                    discharge_voltages = voltage_records[charge_end_index:]
-                    discharge_capacities = discharge_capacity_records[charge_end_index:]
-                    discharge_currents = current_records[charge_end_index:]
-                    discharge_times = time_in_s_records[charge_end_index:]
-                    discharge_current_in_C = discharge_currents / nominal_capacity
-
-                    discharge_voltages = discharge_voltages[np.abs(discharge_current_in_C) > 0.01]
-                    discharge_capacities = discharge_capacities[np.abs(discharge_current_in_C) > 0.01]
-                    discharge_currents = discharge_currents[np.abs(discharge_current_in_C) > 0.01]
-                    discharge_times = discharge_times[np.abs(discharge_current_in_C) > 0.01]
-
-                    charge_voltages = voltage_records[:charge_end_index]
-                    charge_capacities = charge_capacity_records[:charge_end_index]
-                    charge_currents = current_records[:charge_end_index]
-                    charge_times = time_in_s_records[:charge_end_index]
-
-                # try:
-                #     discharge_voltages, discharge_currents, discharge_capacities = self.resample_charge_discharge_curvesv2(discharge_voltages, discharge_currents, discharge_capacities)
-                #     charge_voltages, charge_currents, charge_capacities = self.resample_charge_discharge_curvesv2(charge_voltages, charge_currents, charge_capacities)
-                # except:
-                #     print('file_name', file_name, cycle)
-
-                discharge_voltages, discharge_currents, discharge_capacities = self.resample_charge_discharge_curves(
-                    discharge_voltages, discharge_currents, discharge_capacities)
-                charge_voltages, charge_currents, charge_capacities = self.resample_charge_discharge_curves(
-                    charge_voltages, charge_currents, charge_capacities)
-
-                voltage_records = np.concatenate([charge_voltages, discharge_voltages], axis=0)
-                current_records = np.concatenate([charge_currents, discharge_currents], axis=0)
-                capacity_in_battery = np.concatenate([charge_capacities, discharge_capacities], axis=0)
-
-                voltage_records = voltage_records.reshape(1, self.charge_discharge_len) / max(
-                    voltage_records)  # normalize using the cutoff voltage
-                current_records = current_records.reshape(1,
-                                                          self.charge_discharge_len) / nominal_capacity  # normalize the current to C rate
-                capacity_in_battery = capacity_in_battery.reshape(1,
-                                                                  self.charge_discharge_len) / nominal_capacity  # normalize the capacity
-
-                curve_data = np.concatenate([voltage_records, current_records, capacity_in_battery], axis=0)
-                # curve_data = np.concatenate([voltage_records, current_records], axis=0)
-            else:
-                # fill zeros when the cell doesn't have enough cycles
-                curve_data = np.zeros((3, self.charge_discharge_len))
-
-            curves.append(curve_data.reshape(1, curve_data.shape[0], self.charge_discharge_len))
-
-        curves = np.concatenate(curves, axis=0)  # [L, 3, fixed_len]
-        return curves
-
-    def resample_charge_discharge_curves(self, voltages, currents, capacity_in_battery):
-        '''
-        resample the charge and discharge curves based on the natural records
-        :param voltages:charge or dicharge voltages
-        :param currents: charge or discharge current
-        :param capacity_in_battery: remaining capacities in the battery
-        :return:interploted records
-        '''
-        charge_discharge_len = self.charge_discharge_len // 2
-        raw_bases = np.arange(1, len(voltages) + 1)
-        interp_bases = np.linspace(1, len(voltages) + 1, num=charge_discharge_len,
-                                   endpoint=True)
-        interp_voltages = np.interp(interp_bases, raw_bases, voltages)
-        interp_currents = np.interp(interp_bases, raw_bases, currents)
-        interp_capacity_in_battery = np.interp(interp_bases, raw_bases, capacity_in_battery)
-        return interp_voltages, interp_currents, interp_capacity_in_battery
-
 
 
 class BatteryLifeDataset(Dataset):

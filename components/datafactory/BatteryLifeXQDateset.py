@@ -179,14 +179,16 @@ class BatteryLifeXQDateset:
 
     def __init__(self, dataset, batch_size=16, num_workers=0, early_cycle_threshold=100,
                  root_path="datasets/batteryLife", cache_dir="/data/BatteryLife_Cache/deeplatform_xq",
-                 weighted_loss=False, log_eol=False):
+                 weighted_loss=False, log_eol=False, split_dir=None, raw_root=None):
         if early_cycle_threshold < 6 or batch_size < 1 or num_workers < 0:
             raise ValueError("At least six cycles, a positive batch size and nonnegative num_workers are required")
         self.early_cycle_threshold = early_cycle_threshold
         self.batch_size, self.workers, self.weighted_loss = batch_size, num_workers, weighted_loss
         self.log_eol = log_eol
         self.cache = Path(cache_dir).resolve() / OBSERVATION_VERSION
-        self.splits = BatteryLifeDataSplit().split_record[dataset]
+        self.splits = BatteryLifeDataSplit(split_dir).split_record[dataset]
+        # 原始数据默认取平台约定的目录，也可以由配置指定
+        self.raw_root = RAW_ROOT if raw_root is None else Path(raw_root)
         root = Path(root_path)
         self.labels = _merge_json(root / "Life labels")
         self.seen = _merge_json(root / "seen_unseen_labels", skip="all_seen_unseen_labels.json")
@@ -194,7 +196,7 @@ class BatteryLifeXQDateset:
         self.paths = {}
         # 与平台平铺链接的重名规则一致：取较新原始文件，直接从原始目录打开。
         wanted = set().union(*self.splits.values())
-        for path in RAW_ROOT.glob("*/*.pkl"):
+        for path in self.raw_root.glob("*/*.pkl"):
             if path.name in wanted:
                 previous = self.paths.get(path.name)
                 if previous is None or path.stat().st_mtime > previous.stat().st_mtime:
@@ -209,7 +211,7 @@ class BatteryLifeXQDateset:
                 continue
             source = self.paths.get(name)
             if source is None:
-                raise FileNotFoundError(f"Missing {name} in {RAW_ROOT}")
+                raise FileNotFoundError(f"Missing {name} in {self.raw_root}")
             stat = source.stat()
             key = _key([str(source), stat.st_size, stat.st_mtime_ns, self.early_cycle_threshold])
             obs = self.cache / "observations" / (key + ".npy")
