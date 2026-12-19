@@ -32,6 +32,11 @@ class EarlyStop:
     def check(self, vali_result, epoch):
         self.is_best = False
         monitor_result = vali_result[self.monitor]
+        if monitor_result is None:
+            # 验证集为空或没有真值时无从比较：本轮不计为最佳，也不累计早停次数
+            if self.verbose:
+                print(f'{self.monitor} has no value, skip early-stop check')
+            return self.should_stop
         if self.which_is_better == 'less':
             if monitor_result < self.best - self.delta:
                 self.best = monitor_result

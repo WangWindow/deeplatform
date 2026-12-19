@@ -97,6 +97,11 @@ PyTorch 的 CUDA 构建按目标机器另行选择。
 `require_labels` 默认为 `true`，跳过没有寿命标签的电芯。设为 `false` 时这些电芯按完整的观察窗口参与预测，
 只输出预测，指标只统计有真值的电芯，`best_result.json` 中它们的 `target` 为 `null`。训练集不允许没有标签的电芯。
 
+验证组或测试组为空时，对应的分组返回空数据集，任务跳过该组的评估，`metrics.jsonl` 和 `best_result.json`
+中该组的指标为 `null`。没有验证组时早停不生效，也不会按验证指标保存模型；需要保留末轮权重时设置
+`mate.save_stopping_checkpoint: true`。训练组必须至少有一块可用电芯。
+配置里的 `dataset` 在划分目录中找不到时会报错并指出目录。
+
 ## 复用充放电曲线的构造
 
 `components/datafactory/curves.py` 的 `charge_discharge_curves(file_name, cell, eol, cycles, points)`

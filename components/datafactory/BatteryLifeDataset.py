@@ -191,10 +191,10 @@ class BatteryLifeDatasetFactory:
 
     def get_split_files(self, dataset):
         split = BatteryLifeDataSplit(getattr(self, 'split_dir', None))
-        train = split.split_record.get(dataset)['train']
-        val = split.split_record.get(dataset)['val']
-        test = split.split_record.get(dataset)['test']
-        return train, val, test
+        record = split.split_record.get(dataset)
+        if record is None:
+            raise ValueError(f'数据划分 {dataset!r} 不在 {split.split_dir} 中')
+        return record['train'], record['val'], record['test']
 
 
     def get_dataset_loader(self, flag, label_scaler=None, life_class_scaler=None):
@@ -209,6 +209,8 @@ class BatteryLifeDatasetFactory:
             self.unseen_seen_record = self.seen_unseen_record
         (self.total_charge_discharge_curves, self.total_curve_attn_masks, self.total_labels, self.unique_labels, self.class_labels,
          self.total_dataset_ids, self.total_cj_aug_charge_discharge_curves, self.total_seen_unseen_IDs, self.total_filenames) = self.read_data()
+        if flag == 'train' and not len(self.total_labels):
+            raise ValueError('训练集没有可用样本，请检查划分、寿命标签和观察窗口')
         self.KDE_samples = copy.deepcopy(self.total_labels) if flag == 'train' else []
         self.weights = self.get_loss_weight()
         if flag == 'train' and label_scaler is None:
@@ -223,7 +225,11 @@ class BatteryLifeDatasetFactory:
             assert label_scaler is not None
             self.label_scaler = label_scaler
             self.life_class_scaler = life_class_scaler
-            self.total_labels = self.label_scaler.transform(np.array(self.total_labels).reshape(-1,1))
+            # 空分组（例如没有验证集）没有样本可变换，StandardScaler 不接受空数组
+            self.total_labels = (
+                self.label_scaler.transform(np.array(self.total_labels).reshape(-1, 1))
+                if len(self.total_labels) else np.empty((0, 1))
+            )
             self.scaled_life_classes = np.array(self.class_labels) - 1
 
         dataset = BatteryLifeDataset(self.total_charge_discharge_curves, self.total_curve_attn_masks, self.total_labels, self.class_labels,
@@ -242,7 +248,7 @@ class BatteryLifeDatasetFactory:
             dataset,
             batch_size=self.batch_size,
             shuffle=shuffle_flag,
-            num_workers=self.num_workers,
+            num_workers=self.num_workers if len(dataset) else 0,
             drop_last=drop_last,
             collate_fn=batteryLife_collate_fn_baseline
         )

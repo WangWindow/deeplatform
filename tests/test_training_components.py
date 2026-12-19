@@ -26,6 +26,16 @@ class TrainingComponentTests(unittest.TestCase):
         early_stop.check({'mape': 0.5}, 3)
         self.assertTrue(early_stop.should_stop)
 
+    def test_early_stop_skips_epochs_without_a_validation_value(self):
+        for direction, value in [('less', 0.3), ('higher', 0.7)]:
+            with self.subTest(direction=direction):
+                early_stop = EarlyStop(True, 1, 0, 'mape', direction, verbose=False)
+                early_stop.check({'mape': value}, 1)
+                for epoch in (2, 3):
+                    self.assertFalse(early_stop.check({'mape': None}, epoch))
+                    self.assertFalse(early_stop.is_best)
+                self.assertEqual(early_stop.counter, 0)
+
 
 if __name__ == '__main__':
     unittest.main()

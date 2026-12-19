@@ -226,6 +226,25 @@ class DataRootTests(unittest.TestCase):
             self.create().read_cell_data_according_to_prefix('missing.pkl')
         with self.assertRaisesRegex(NotADirectoryError, '数据目录不存在'):
             self.create(data_root=[str(self.root / 'missing')])
+        with self.assertRaisesRegex(ValueError, '数据划分'):
+            self.create('MISSING')
+
+    def test_empty_groups_give_empty_loaders(self):
+        self.write('../splits/EMPTY.json',
+                   {'dataset': 'EMPTY', 'train': ['CALCE_a.pkl'], 'val': [], 'test': []})
+        factory = self.create('EMPTY')
+        for flag in ('val', 'test'):
+            data, loader = factory.get_dataset_loader(flag, label_scaler=self.scaler, life_class_scaler=self.scaler)
+            self.assertEqual(len(data), 0)
+            self.assertEqual(list(loader), [])
+        train, _ = factory.get_dataset_loader('train')
+        self.assertEqual(len(train), 8)
+
+    def test_training_without_usable_samples_is_rejected(self):
+        # OX_c.pkl 没有寿命标签，要求标签时被跳过，训练集因此为空
+        self.write('../splits/NONE.json', {'dataset': 'NONE', 'train': ['OX_c.pkl'], 'val': [], 'test': []})
+        with self.assertRaisesRegex(ValueError, '训练集没有可用样本'):
+            self.create('NONE', require_labels=True).get_dataset_loader('train')
 
     def test_life_class_of_unlabelled_cells(self):
         classes = {'1': (0, 100), '2': (100, 1000)}
