@@ -25,6 +25,20 @@ class ComponentConfigTests(unittest.TestCase):
         self.cfg = {'mate': {'seed': 42, 'experiment': 'test'},
                     'task': {'type': 'Task'}}
 
+    def test_yaml_12_floats_without_a_dot_are_numbers(self):
+        # 其他工具重新序列化配置时会写成 1e-4；带小数点的写法、整数和带引号的字符串保持原样
+        text = ('mate:\n  seed: 42\n  experiment: test\n  lr: 1e-4\n  same: 1.0e-4\n'
+                '  small: 1.5E-7\n  epochs: 100\n  name: "1e-4"\ntask:\n  type: Task\n')
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'config.yaml'
+            path.write_text(text, encoding='utf-8')
+            config = self.frame.parse(path)['mate']
+        self.assertIsInstance(config['lr'], float)
+        self.assertEqual(config['lr'], config['same'])
+        self.assertEqual(config['small'], 1.5e-7)
+        self.assertEqual(config['epochs'], 100)
+        self.assertEqual(config['name'], '1e-4')
+
     def test_unknown_description_fields_are_rejected(self):
         for field in ['param', 'parmas', 'depend_on', 'extra']:
             with self.subTest(field=field):

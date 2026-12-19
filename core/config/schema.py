@@ -3,6 +3,7 @@
 from copy import deepcopy
 from dataclasses import dataclass
 from graphlib import CycleError, TopologicalSorter
+import re
 from typing import Any, Container, Iterator
 
 import yaml
@@ -31,6 +32,15 @@ class ConfigLoader(yaml.SafeLoader):
                 )
             mapping[key] = self.construct_object(value_node, deep=deep)
         return mapping
+
+
+# PyYAML 按 YAML 1.1 只把带小数点的写法当作浮点数。1e-4 是 YAML 1.2 的标准浮点数，
+# 其他工具重新序列化配置时会写成这种形式，不能把它读成字符串。
+ConfigLoader.add_implicit_resolver(
+    'tag:yaml.org,2002:float',
+    re.compile(r'^[-+]?[0-9][0-9_]*[eE][-+]?[0-9]+$'),
+    list('-+0123456789'),
+)
 
 
 @dataclass(frozen=True)
