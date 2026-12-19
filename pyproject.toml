@@ -1,0 +1,28 @@
+# 依赖清单。deeplatform 从项目根目录直接运行，不作为 Python 包安装；
+# 在已建好的环境里可以用 uv pip install -r pyproject.toml 一次装齐。
+# PyTorch 的版本范围与 BatteryLand 计算包保持一致，CUDA 构建按目标机器另行选择。
+[project]
+name = "deeplatform"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "accelerate>=1.15",
+    "denseweight>=0.1.2",
+    "evaluate>=0.4.6",
+    "joblib>=1.6",
+    "matplotlib>=3.11",
+    "numpy>=2.5",
+    "peft>=0.21",
+    "polars>=2.2",
+    "pyyaml>=6.0.3",
+    "reformer-pytorch>=1.4.4",
+    "safetensors>=0.8",
+    "scikit-learn>=1.9",
+    "scipy>=1.18",
+    "torch>=2.7,<3",
+    "tqdm>=4.70",
+]
+
+[project.optional-dependencies]
+# 运行 tests/ 和生成 JSON Schema 时使用
+dev = ["jsonschema"]
