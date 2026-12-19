@@ -1,4 +1,4 @@
-"""从配置文件启动训练：python main.py --config experiment/experiment_1/config.yaml。"""
+"""从配置文件启动训练：python main.py --config configs/matr.yaml。"""
 
 import argparse
 from pathlib import Path
@@ -27,7 +27,7 @@ def launch_background(config_path, device=None):
 def main():
     parser = argparse.ArgumentParser(description='启动 deeplatform 实验')
     parser.add_argument('--config', type=Path,
-                        default=Path(__file__).resolve().parent / 'experiment/experiment_1/config.yaml')
+                        default=Path(__file__).resolve().parent / 'configs/matr.yaml')
     parser.add_argument('--device', help='覆盖配置中的设备，例如 cpu 或 cuda:0')
     parser.add_argument('--background', action='store_true', help='后台运行，所有输出仍保存在本次实验目录')
     parser.add_argument('--experiment-dir', type=Path, help=argparse.SUPPRESS)

@@ -4,14 +4,22 @@
 
 ```bash
 conda activate pytorch
-python main.py --config experiment/experiment_1/config.yaml
+python main.py --config configs/matr.yaml
 ```
 
 后台运行使用同一个入口：
 
 ```bash
-python main.py --config experiment/experiment_1/config.yaml --background
+python main.py --config configs/matr.yaml --background
 ```
+
+示例配置在 `configs/` 下：`matr.yaml`、`mix_large.yaml` 是训练，`finetune.yaml`、`finetune_LPFT.yaml`、
+`finetune_KD.yaml` 是微调，`evaluate.yaml` 是评估，`thcbattery_v26.yaml` 使用原生曲线数据工厂。
+不带 `--config` 时默认读取 `configs/matr.yaml`。
+
+第三方依赖列在 `pyproject.toml`。deeplatform 从项目根目录直接运行，不作为包安装；
+在已有的 Python 环境里可以用 `uv pip install -r pyproject.toml` 一次装齐，
+PyTorch 的 CUDA 构建按目标机器另行选择。
 
 每次运行只创建一个实验目录。后台启动会先创建该目录，再启动复用该目录的子进程，
 不需要额外的 shell 日志重定向，也不会在 `experiment/` 根目录生成日志文件。
@@ -27,7 +35,7 @@ python main.py --config experiment/experiment_1/config.yaml --background
 - `status.json`：进程号、设备、种子、开始和结束时间及运行状态。
 - `metrics.jsonl`：每轮训练、验证和测试指标。
 - `best_result.json`：与最佳模型对应的轮次、训练/验证/测试指标，以及测试集每块电池的平均预测寿命和真实寿命。
-- `checkpoint/`：标签 Scaler 和训练过程中保存的最佳模型。
+- `checkpoint/`：标签 Scaler 和训练过程中保存的最佳模型。Scaler 除 joblib 对象外另存一份只含均值、缩放和方差的 `scalers.json`，外部工具可以不加载 pickle 直接读取。
 
 指标统一输出 Python `float`，没有样本的 seen/unseen 分组返回 `None`（JSON 中为 `null`）。
 
@@ -75,6 +83,26 @@ python main.py --config experiment/experiment_1/config.yaml --background
 默认目录根据项目位置解析，不依赖启动时的工作目录；也可以通过
 `BatteryLifeDataSplit(split_dir=...)` 指定其他目录。
 新增划分时添加同结构的 JSON，再在配置中设置 `datafactory.params.dataset` 即可。
+两个数据工厂都接受 `split_dir`，用来指定其他划分目录。`BatteryLifeDatasetFactory` 用 `data_root`
+指定原始数据的根目录（默认 `/data/BatteryLife_Processed`，运行时软链接到 `root_path/data`），
+`BatteryLifeXQDateset` 用 `raw_root` 指定原始数据的根目录。`seen_unseen_labels` 下的文件在构造时合并到内存，
+不再写出 `all_seen_unseen_labels.json`。
+
+## 复用充放电曲线的构造
+
+`components/datafactory/curves.py` 的 `charge_discharge_curves(file_name, cell, eol, cycles, points)`
+把一块电池的逐圈记录重采样为 `[圈数, 3, 每圈采样点]`，与 `BatteryLifeDatasetFactory` 使用的模型输入完全一致。
+它只依赖 numpy，不读取文件，也不依赖数据目录的结构，供外部工具（如 BatteryLand 工作台）
+对同一份记录生成相同的输入：
+
+```python
+from components.datafactory.curves import charge_discharge_curves
+
+curves = charge_discharge_curves('MATR_b1c0.pkl', cell, eol=1858, cycles=100, points=300)
+```
+
+`file_name` 决定额定容量的取值和充放电的先后顺序，`cell` 是 BatteryLife PKL 读出的字典，
+`eol` 是寿命标签。没有记录的循环补零。
 数据集名称区分大小写，不能跨文件重名；每个划分必须包含三个列表，允许列表为空，
 同一数据集中不允许重复文件或 train/val/test 之间交叉。
 `MIX_large.json` 保存完整的组合名单，修改基础数据集 JSON 不会自动更新组合名单。
@@ -222,7 +250,16 @@ Path、tuple、自定义对象、非有限浮点数及循环容器等默认值�
 已完成扫描的业务进程可传 `discover=False` 直接读取当前注册表；也可以通过
 `register_hub=...` 指定独立注册表，此时通常同时设置 `discover=False`。
 批量接口 `get_catalog()` 返回 `schema_version: 1` 和 `scopes` 列表，
-每个注册域条目包含 `scope` 名称和 `types` 组件描述列表。
+每个注册域条目包含 `scope` 名称和 `types` 组件描述列表。每个类型的 `type` 是小写的注册名，
+`registered` 是注册时的原始写法，供配置编辑器展示；两者查询时都忽略大小写。
+
+`schemas/deeplatform.catalog.json` 是这份目录的快照，随代码一起提交，没有 Python 环境的
+配置编辑器（如 BatteryLand 工作台）直接读取它。新增组件或修改构造参数后，与 JSON Schema
+一起重新生成并提交：
+
+```bash
+python -m tools.component_catalog all > schemas/deeplatform.catalog.json
+```
 
 也可以通过命令获取同样的 JSON 数据：
 
