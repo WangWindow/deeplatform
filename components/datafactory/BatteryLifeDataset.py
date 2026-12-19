@@ -15,8 +15,6 @@ from utils.augmentation import BatchAugmentation_battery_revised
 from components.datafactory import curves
 import numpy as np
 import polars as pl
-import shutil
-from utils.sync_flat_symlinks import sync_flat_symlinks
 
 
 def _unique_split_keys(pairs):
@@ -87,10 +85,53 @@ class BatteryLifeDataSplit:
         return dataset, split
 
 
+# 按文件名查找电芯时跳过的目录，与原来平铺软链接时排除的目录相同
+EXCLUDED_DIRECTORIES = ('Life labels', '__pycache__', 'life_bank_cache', 'seen_unseen_labels', 'READMEs')
+
+
+def locate_cells(data_root, names):
+    '''按文件名在 data_root 的各个子目录中查找电芯，返回 {文件名: 路径}。
+
+    data_root 可以是一个目录，也可以是目录列表。电芯位于 <目录>/<子目录>/<文件名>，
+    同名文件视为同一块电芯，保留修改时间最新的一份。只查找，不创建软链接。
+    '''
+    roots = [data_root] if isinstance(data_root, (str, Path)) else list(data_root)
+    wanted = set(names)
+    found = {}
+    for root in roots:
+        if not Path(root).is_dir():
+            raise NotADirectoryError(f'数据目录不存在或不是目录：{root}')
+        for directory in sorted(Path(root).iterdir()):
+            if not directory.is_dir() or directory.name.startswith('.') or directory.name in EXCLUDED_DIRECTORIES:
+                continue
+            for path in sorted(directory.iterdir()):
+                if path.name not in wanted or not path.is_file():
+                    continue
+                previous = found.get(path.name)
+                if previous is None or path.stat().st_mtime > previous.stat().st_mtime:
+                    found[path.name] = path
+    return found
+
+
+def dataset_index(file_name):
+    '''数据集编号只用于按数据集加权。表外的数据集归入 -1，不影响训练。'''
+    return datasetName2ids.get(file_name.split('_')[0], -1)
+
+
+def life_class_index(eol, life_classes):
+    '''按寿命区间取类别；没有寿命标签的电芯记为 -1。'''
+    if eol is not None:
+        for class_label, (low, high) in life_classes.items():
+            if low <= eol < high:
+                return int(class_label)
+    return -1
+
+
 @R.dataFactory.register
 class BatteryLifeDatasetFactory:
     def __init__(self, dataset, eval_cycle_max, eval_cycle_min, root_path, seq_len, charge_discharge_len, early_cycle_threshold,
-                 weighted_loss, batch_size, num_workers = 8, split_dir = None, data_root = '/data/BatteryLife_Processed'):
+                 weighted_loss, batch_size, num_workers = 8, split_dir = None, data_root = '/data/BatteryLife_Processed',
+                 require_labels = True):
         self.label_scaler = None
         self.raw_labels = None
         self.weights = None
@@ -117,6 +158,8 @@ class BatteryLifeDatasetFactory:
         self.charge_discharge_len = charge_discharge_len
         self.early_cycle_threshold = early_cycle_threshold
         self.split_dir = split_dir
+        # 没有寿命标签的电芯默认跳过；评估和推理可以保留它们，只输出预测
+        self.require_labels = require_labels
         with Path(__file__).with_name('life_classes.json').open(encoding='utf-8') as fp:
             self.life_classes = json.load(fp)
         self.KDE_samples = []
@@ -134,10 +177,9 @@ class BatteryLifeDatasetFactory:
                 data = json.load(fp)
             merged.update(data)
         self.seen_unseen_record = merged
-        #软链接合并所有的电池文件，原始数据的根目录由 data_root 指定
-        dst = self.root_path + '/data'
-        exclude = ['Life labels', '__pycache__', 'life_bank_cache', 'seen_unseen_labels', 'READMEs']
-        sync_flat_symlinks(data_root, dst, exclude)
+        #按文件名在 data_root 的子目录中查找电芯，不创建软链接；列表外的文件在读取时才报错
+        self.data_root = data_root
+        self.paths = locate_cells(data_root, self.train_files + self.val_files + self.test_files)
         #合并所有标签
         self.all_file_life_labels = {}
         labels_folder = Path(root_path + '/Life labels')
@@ -272,18 +314,14 @@ class BatteryLifeDatasetFactory:
             #     dataset_id = datasetName2ids[file_name.split('_')[0]]
             # else:
             #     dataset_id = datasetName2ids['MICH_EXP']
-            dataset_id = datasetName2ids[file_name.split('_')[0]]
+            dataset_id = dataset_index(file_name)
             charge_discharge_curves, attn_masks, labels, eol, cj_aug_charge_discharge_curves = self.read_samples_from_one_cell(
                 file_name)
-            if eol is None:
-                # This battery has not reached end of life
+            if charge_discharge_curves is None:
+                # This battery has no life label
                 continue
 
-            for class_label, life_range in self.life_classes.items():
-                if eol >= life_range[0] and eol < life_range[1]:
-                    class_label = int(class_label)
-                    class_labels += [class_label for _ in range(len(charge_discharge_curves))]
-                    break
+            class_labels += [life_class_index(eol, self.life_classes)] * len(charge_discharge_curves)
 
             total_charge_discharge_curves += charge_discharge_curves
             total_cj_aug_charge_discharge_curves += cj_aug_charge_discharge_curves
@@ -313,7 +351,10 @@ class BatteryLifeDatasetFactory:
         The dataset is indicated by the prefix of the file_name
         '''
         global data
-        with open(f'{self.root_path}/data/{file_name}', 'rb') as fp:
+        path = self.paths.get(file_name)
+        if path is None:
+            raise FileNotFoundError(f'数据目录 {self.data_root} 的子目录中没有 {file_name}')
+        with open(path, 'rb') as fp:
             data = pickle.load(fp)
         if file_name.startswith('Tongji'):
             file_name = file_name.replace('--', '-#')
@@ -326,21 +367,27 @@ class BatteryLifeDatasetFactory:
             eol = None
         return data, eol
 
+    def window_bound(self, eol):
+        '''可用循环数的上限：有寿命标签时不超过 EOL，没有标签时取完整的观察窗口。'''
+        return self.early_cycle_threshold + 1 if eol is None else eol
+
     def read_cell_df(self, file_name):
         '''
         Read one cell and resample its charge and discharge curves.
         :param file_name: which file needs to be read
         :return: charge_discharge_curves, eol, nominal_capacity, cj_aug_charge_discharge_curves,
-                 or None when the battery has not reached the end of life
+                 or None when the battery has no life label and labels are required
         '''
         data, eol = self.read_cell_data_according_to_prefix(file_name)
-        if eol is None:
-            # This battery has not reached the end of life
+        if eol is None and getattr(self, 'require_labels', True):
+            # This battery has no life label
             return None
+        if eol is None and self.flag == 'train':
+            raise ValueError(f'{file_name} 没有寿命标签，只能用于评估或推理')
 
         # obtain the charge and discahrge curves
         charge_discharge_curves = curves.charge_discharge_curves(
-            file_name, data, eol, self.early_cycle_threshold, self.charge_discharge_len)
+            file_name, data, self.window_bound(eol), self.early_cycle_threshold, self.charge_discharge_len)
         nominal_capacity = curves.nominal_capacity(file_name, data)
         cj_aug_charge_discharge_curves, fm_aug_charge_discharge_curves = self.aug_helper.batch_aug(
             charge_discharge_curves)
@@ -359,7 +406,8 @@ class BatteryLifeDatasetFactory:
             print(file_name, True)
             return None, None, None, None, None
         charge_discharge_curves_data, eol, nominal_capacity, cj_aug_charge_discharge_curves = cell
-        if eol <= self.early_cycle_threshold:
+        bound = self.window_bound(eol)
+        if bound <= self.early_cycle_threshold:
             print(file_name, False)
             return None, None, None, None, None
 
@@ -374,7 +422,7 @@ class BatteryLifeDatasetFactory:
         if np.any(np.isnan(early_charge_discharge_curves_data)):
             raise Exception(f'Failure in {file_name} | Early data contains NaN! Cycle life is {eol}!')
         for i in range(self.seq_len, self.early_cycle_threshold + 1):
-            if i >= eol:
+            if i >= bound:
                 # If we encounter a battery whose cycle life is even smaller than early_cycle_threhold
                 # We should not include the eol cycle data
                 break
@@ -390,7 +438,7 @@ class BatteryLifeDatasetFactory:
                     continue
 
             # tmp_prompt = basic_prompt
-            labels.append(eol)
+            labels.append(eol if eol is not None else np.nan)
             charge_discharge_curves.append(early_charge_discharge_curves_data)
             total_cj_aug_charge_discharge_curves.append(early_cj_aug_charge_discharge_curves)
             attn_masks.append(tmp_attn_mask)

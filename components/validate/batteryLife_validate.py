@@ -55,7 +55,8 @@ class BatteryLifeValidate:
                         raise ValueError('文件名、预测值、真实值与观测循环数的数量不一致')
                     predictions.extend(
                         {'file_name': name, 'observed_cycles': int(cycles),
-                         'prediction': prediction, 'target': target}
+                         'prediction': prediction,
+                         'target': None if np.isnan(target) else target}
                         for name, cycles, prediction, target in zip(
                             names, observed_cycles, batch_preds, batch_targets
                         )
@@ -66,14 +67,18 @@ class BatteryLifeValidate:
         total_preds = np.array(total_preds)
         total_references = np.array(total_references)
         total_seen_unseen_ids = np.array(total_seen_unseen_ids)
+        # 没有真值的电芯只保留预测，不参与指标
+        labelled = ~np.isnan(total_references)
 
         result = {}
         for name, metric in self.used_metric_dict.items():
-            result[name] = float(metric(total_references, total_preds))
+            result[name] = (
+                float(metric(total_references[labelled], total_preds[labelled])) if np.any(labelled) else None
+            )
 
         if compute_seen_unseen:
             for prefix, group_id in [('seen', 1), ('unseen', 0)]:
-                mask = total_seen_unseen_ids == group_id
+                mask = (total_seen_unseen_ids == group_id) & labelled
                 for name, metric in self.used_metric_dict.items():
                     result[f'{prefix}_{name}'] = (
                         float(metric(total_references[mask], total_preds[mask]))

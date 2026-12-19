@@ -133,9 +133,12 @@ class BatteryLifeRun(Task):
         batteries = {}
         for prediction in predictions:
             name = prediction['file_name']
-            target = float(prediction['target'])
+            target = prediction['target']
             battery = batteries.setdefault(name, {'target': target, 'predictions': []})
-            if not math.isclose(battery['target'], target, rel_tol=1e-6, abs_tol=1e-6):
+            # 没有真值的电芯没有可核对的标签
+            if battery['target'] is None:
+                battery['target'] = target
+            if target is not None and not math.isclose(battery['target'], target, rel_tol=1e-6, abs_tol=1e-6):
                 raise ValueError(f'电池 {name!r} 的真实寿命不一致，无法合并预测')
             battery['predictions'].append(float(prediction['prediction']))
         return [

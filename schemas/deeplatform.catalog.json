@@ -121,6 +121,16 @@
               "default_serializable": true,
               "configurable": true,
               "default": "/data/BatteryLife_Processed"
+            },
+            {
+              "name": "require_labels",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": true
             }
           ],
           "required": [
@@ -137,7 +147,8 @@
           "defaults": {
             "num_workers": 8,
             "split_dir": null,
-            "data_root": "/data/BatteryLife_Processed"
+            "data_root": "/data/BatteryLife_Processed",
+            "require_labels": true
           },
           "injected_params": [],
           "accepts_extra_params": false,

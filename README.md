@@ -39,7 +39,7 @@ PyTorch 的 CUDA 构建按目标机器另行选择。
 
 指标统一输出 Python `float`，没有样本的 seen/unseen 分组返回 `None`（JSON 中为 `null`）。
 
-`mate.experiment_root` 可以设置实验输出的根目录。实验产物和数据软链接已在 `.gitignore` 中排除。
+`mate.experiment_root` 可以设置实验输出的根目录。实验产物已在 `.gitignore` 中排除。
 
 `Frame` 创建目录并通过 Context 的 `__experiment_path__` 将路径交给任务；
 `experiment_logging()` 在运行期间将 `print`、进度输出及 Python `logging` 同时写到终端和
@@ -58,7 +58,7 @@ PyTorch 的 CUDA 构建按目标机器另行选择。
 返回 `(指标字典, 逐样本预测列表)`。collate 的 batch 在原有七项之后追加文件名列表，
 训练与评估同步接收；文件名和数值在分布式评估中按相同顺序汇总、裁剪末批填充样本。
 
-数据文件默认从 `/data/BatteryLife_Processed` 读取，并在项目数据目录下创建软链接。
+数据文件默认从 `/data/BatteryLife_Processed` 读取：按文件名在根目录的各个子目录中查找，不创建软链接。
 电池寿命类别沿用本地 BatteryLife 原实现的区间定义，保存在
 `components/datafactory/life_classes.json`。
 
@@ -84,9 +84,18 @@ PyTorch 的 CUDA 构建按目标机器另行选择。
 `BatteryLifeDataSplit(split_dir=...)` 指定其他目录。
 新增划分时添加同结构的 JSON，再在配置中设置 `datafactory.params.dataset` 即可。
 两个数据工厂都接受 `split_dir`，用来指定其他划分目录。`BatteryLifeDatasetFactory` 用 `data_root`
-指定原始数据的根目录（默认 `/data/BatteryLife_Processed`，运行时软链接到 `root_path/data`），
+指定原始数据的根目录（默认 `/data/BatteryLife_Processed`），
 `BatteryLifeXQDateset` 用 `raw_root` 指定原始数据的根目录。`seen_unseen_labels` 下的文件在构造时合并到内存，
 不再写出 `all_seen_unseen_labels.json`。
+
+`BatteryLifeDatasetFactory` 按划分中的文件名，在 `data_root` 的各个子目录中查找电芯（`<根目录>/<子目录>/<文件名>`），
+不创建软链接。`data_root` 可以是一个目录，也可以是目录列表，划分中的电芯分散在多个目录时使用列表。
+同名文件视为同一块电芯，保留修改时间最新的一份；`Life labels` 和 `seen_unseen_labels` 仍从 `root_path` 读取。
+
+文件名前缀不在 `datasetName2ids` 中的电芯照常读取，数据集编号记为 -1；编号只用于按数据集加权。
+
+`require_labels` 默认为 `true`，跳过没有寿命标签的电芯。设为 `false` 时这些电芯按完整的观察窗口参与预测，
+只输出预测，指标只统计有真值的电芯，`best_result.json` 中它们的 `target` 为 `null`。训练集不允许没有标签的电芯。
 
 ## 复用充放电曲线的构造
 

@@ -363,6 +363,10 @@
                 "data_root": {
                   "description": "可省略，使用构造默认值。 默认值：\"/data/BatteryLife_Processed\"。",
                   "default": "/data/BatteryLife_Processed"
+                },
+                "require_labels": {
+                  "description": "可省略，使用构造默认值。 默认值：true。",
+                  "default": true
                 }
               },
               "additionalProperties": false,
