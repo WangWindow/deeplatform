@@ -46,6 +46,16 @@ class ComponentCatalogTests(unittest.TestCase):
             self.assertEqual(caught.exception.code, code)
         self.assertIsNone(self.hub.get('missing'))
 
+    def test_registered_spelling_is_reported_while_queries_ignore_case(self):
+        self.hub.model.register('oneCycleBuilder')(lambda rate=1: None)
+        self.hub.model.register(type('Plain', (), {}))
+        self.assertEqual(self.schema('MODEL', 'ONECYCLEBUILDER')['registered'], 'oneCycleBuilder')
+        self.assertEqual(self.schema('model', 'plain')['registered'], 'Plain')
+        catalog = get_catalog(**self.options)
+        spellings = {item['type']: item['registered']
+                     for scope in catalog['scopes'] for item in scope['types']}
+        self.assertEqual(spellings, {'onecyclebuilder': 'oneCycleBuilder', 'plain': 'Plain'})
+
     def test_required_default_null_false_zero_and_keyword_only_parameters(self):
         @self.hub.model.register('Example')
         class Example:

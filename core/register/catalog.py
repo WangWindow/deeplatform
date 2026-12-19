@@ -81,10 +81,11 @@ def _parameter(parameter):
     return result
 
 
-def _describe(scope, type_name, factory):
+def _describe(scope, type_name, factory, registered=None):
     result = {
         'scope': scope,
         'type': type_name,
+        'registered': registered or type_name,
         'module': getattr(factory, '__module__', None),
         'qualname': getattr(factory, '__qualname__', type(factory).__qualname__),
         'params': [],
@@ -198,7 +199,7 @@ def get_component_schema(scope, type_name, *, discover=True, register_hub=None):
         factory = registry.get(type_name)
     except KeyError as exc:
         raise ComponentCatalogError('unknown_type', f'{registry.name}: 未注册的组件类型 {type_name!r}') from exc
-    return _describe(registry.name, type_name, factory)
+    return _describe(registry.name, type_name, factory, registry.spelling(type_name))
 
 
 def get_catalog(*, discover=True, register_hub=None):
@@ -208,7 +209,8 @@ def get_catalog(*, discover=True, register_hub=None):
         'schema_version': 1,
         'scopes': [
             {'scope': registry.name, 'types': [
-                _describe(registry.name, key, registry.get(key)) for key in sorted(registry.keys())
+                _describe(registry.name, key, registry.get(key), registry.spelling(key))
+                for key in sorted(registry.keys())
             ]}
             for registry in sorted(hub.all(), key=lambda item: item.name) if registry.keys()
         ],

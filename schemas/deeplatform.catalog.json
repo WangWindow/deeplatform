@@ -1,0 +1,1576 @@
+{
+  "schema_version": 1,
+  "scopes": [
+    {
+      "scope": "datafactory",
+      "types": [
+        {
+          "scope": "datafactory",
+          "type": "batterylifedatasetfactory",
+          "registered": "BatteryLifeDatasetFactory",
+          "module": "components.datafactory.BatteryLifeDataset",
+          "qualname": "BatteryLifeDatasetFactory",
+          "params": [
+            {
+              "name": "dataset",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": true,
+              "has_default": false,
+              "default_serializable": false,
+              "configurable": true
+            },
+            {
+              "name": "eval_cycle_max",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": true,
+              "has_default": false,
+              "default_serializable": false,
+              "configurable": true
+            },
+            {
+              "name": "eval_cycle_min",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": true,
+              "has_default": false,
+              "default_serializable": false,
+              "configurable": true
+            },
+            {
+              "name": "root_path",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": true,
+              "has_default": false,
+              "default_serializable": false,
+              "configurable": true
+            },
+            {
+              "name": "seq_len",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": true,
+              "has_default": false,
+              "default_serializable": false,
+              "configurable": true
+            },
+            {
+              "name": "charge_discharge_len",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": true,
+              "has_default": false,
+              "default_serializable": false,
+              "configurable": true
+            },
+            {
+              "name": "early_cycle_threshold",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": true,
+              "has_default": false,
+              "default_serializable": false,
+              "configurable": true
+            },
+            {
+              "name": "weighted_loss",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": true,
+              "has_default": false,
+              "default_serializable": false,
+              "configurable": true
+            },
+            {
+              "name": "batch_size",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": true,
+              "has_default": false,
+              "default_serializable": false,
+              "configurable": true
+            },
+            {
+              "name": "num_workers",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": 8
+            },
+            {
+              "name": "split_dir",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": null
+            },
+            {
+              "name": "data_root",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": "/data/BatteryLife_Processed"
+            }
+          ],
+          "required": [
+            "dataset",
+            "eval_cycle_max",
+            "eval_cycle_min",
+            "root_path",
+            "seq_len",
+            "charge_discharge_len",
+            "early_cycle_threshold",
+            "weighted_loss",
+            "batch_size"
+          ],
+          "defaults": {
+            "num_workers": 8,
+            "split_dir": null,
+            "data_root": "/data/BatteryLife_Processed"
+          },
+          "injected_params": [],
+          "accepts_extra_params": false,
+          "variadic": {
+            "args": null,
+            "kwargs": null
+          },
+          "configurable": true,
+          "issues": []
+        },
+        {
+          "scope": "datafactory",
+          "type": "batterylifexqdateset",
+          "registered": "BatteryLifeXQDateset",
+          "module": "components.datafactory.BatteryLifeXQDateset",
+          "qualname": "BatteryLifeXQDateset",
+          "params": [
+            {
+              "name": "dataset",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": true,
+              "has_default": false,
+              "default_serializable": false,
+              "configurable": true
+            },
+            {
+              "name": "batch_size",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": 16
+            },
+            {
+              "name": "num_workers",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": 0
+            },
+            {
+              "name": "early_cycle_threshold",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": 100
+            },
+            {
+              "name": "root_path",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": "datasets/batteryLife"
+            },
+            {
+              "name": "cache_dir",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": "/data/BatteryLife_Cache/deeplatform_xq"
+            },
+            {
+              "name": "weighted_loss",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": false
+            },
+            {
+              "name": "log_eol",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": false
+            },
+            {
+              "name": "split_dir",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": null
+            },
+            {
+              "name": "raw_root",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": null
+            }
+          ],
+          "required": [
+            "dataset"
+          ],
+          "defaults": {
+            "batch_size": 16,
+            "num_workers": 0,
+            "early_cycle_threshold": 100,
+            "root_path": "datasets/batteryLife",
+            "cache_dir": "/data/BatteryLife_Cache/deeplatform_xq",
+            "weighted_loss": false,
+            "log_eol": false,
+            "split_dir": null,
+            "raw_root": null
+          },
+          "injected_params": [],
+          "accepts_extra_params": false,
+          "variadic": {
+            "args": null,
+            "kwargs": null
+          },
+          "configurable": true,
+          "issues": []
+        }
+      ]
+    },
+    {
+      "scope": "hook",
+      "types": [
+        {
+          "scope": "hook",
+          "type": "print_batch_log",
+          "registered": "print_batch_log",
+          "module": "components.hooks.batch_log",
+          "qualname": "print_batch_log",
+          "params": [
+            {
+              "name": "interval",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": 200
+            },
+            {
+              "name": "priority",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": 100
+            },
+            {
+              "name": "event",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": "after_iter"
+            }
+          ],
+          "required": [],
+          "defaults": {
+            "interval": 200,
+            "priority": 100,
+            "event": "after_iter"
+          },
+          "injected_params": [],
+          "accepts_extra_params": false,
+          "variadic": {
+            "args": null,
+            "kwargs": null
+          },
+          "configurable": true,
+          "issues": []
+        },
+        {
+          "scope": "hook",
+          "type": "printend",
+          "registered": "PrintEnd",
+          "module": "components.hooks.end",
+          "qualname": "PrintEnd",
+          "params": [
+            {
+              "name": "priority",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": "int",
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": 0
+            }
+          ],
+          "required": [],
+          "defaults": {
+            "priority": 0
+          },
+          "injected_params": [],
+          "accepts_extra_params": false,
+          "variadic": {
+            "args": null,
+            "kwargs": null
+          },
+          "configurable": true,
+          "issues": []
+        },
+        {
+          "scope": "hook",
+          "type": "printstart",
+          "registered": "PrintStart",
+          "module": "components.hooks.start",
+          "qualname": "PrintStart",
+          "params": [
+            {
+              "name": "priority",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": "int",
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": 0
+            }
+          ],
+          "required": [],
+          "defaults": {
+            "priority": 0
+          },
+          "injected_params": [],
+          "accepts_extra_params": false,
+          "variadic": {
+            "args": null,
+            "kwargs": null
+          },
+          "configurable": true,
+          "issues": []
+        },
+        {
+          "scope": "hook",
+          "type": "teacher_capture",
+          "registered": "teacher_capture",
+          "module": "components.hooks.teacher_forward",
+          "qualname": "teacher_capture",
+          "params": [
+            {
+              "name": "model",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": true,
+              "has_default": false,
+              "default_serializable": false,
+              "configurable": true
+            },
+            {
+              "name": "pretrain_path",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": true,
+              "has_default": false,
+              "default_serializable": false,
+              "configurable": true
+            },
+            {
+              "name": "priority",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": 1
+            },
+            {
+              "name": "event",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": "before_iter"
+            },
+            {
+              "name": "feature_layers",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": null
+            }
+          ],
+          "required": [
+            "model",
+            "pretrain_path"
+          ],
+          "defaults": {
+            "priority": 1,
+            "event": "before_iter",
+            "feature_layers": null
+          },
+          "injected_params": [],
+          "accepts_extra_params": false,
+          "variadic": {
+            "args": null,
+            "kwargs": null
+          },
+          "configurable": true,
+          "issues": []
+        }
+      ]
+    },
+    {
+      "scope": "loss",
+      "types": [
+        {
+          "scope": "loss",
+          "type": "kdregularization",
+          "registered": "KDRegularization",
+          "module": "components.loss.knowledge",
+          "qualname": "KDRegularization",
+          "params": [
+            {
+              "name": "teacher_capture",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": true,
+              "has_default": false,
+              "default_serializable": false,
+              "configurable": true
+            },
+            {
+              "name": "model",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": null
+            },
+            {
+              "name": "lambda_kd",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": 1.0
+            }
+          ],
+          "required": [
+            "teacher_capture"
+          ],
+          "defaults": {
+            "model": null,
+            "lambda_kd": 1.0
+          },
+          "injected_params": [],
+          "accepts_extra_params": false,
+          "variadic": {
+            "args": null,
+            "kwargs": null
+          },
+          "configurable": true,
+          "issues": []
+        },
+        {
+          "scope": "loss",
+          "type": "l1",
+          "registered": "l1",
+          "module": "components.loss.l1",
+          "qualname": "L1",
+          "params": [],
+          "required": [],
+          "defaults": {},
+          "injected_params": [],
+          "accepts_extra_params": false,
+          "variadic": {
+            "args": null,
+            "kwargs": null
+          },
+          "configurable": true,
+          "issues": []
+        },
+        {
+          "scope": "loss",
+          "type": "l2sp",
+          "registered": "L2SP",
+          "module": "components.loss.L2SP",
+          "qualname": "L2SP",
+          "params": [
+            {
+              "name": "pretrain_path",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": true,
+              "has_default": false,
+              "default_serializable": false,
+              "configurable": true
+            },
+            {
+              "name": "model",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": true,
+              "has_default": false,
+              "default_serializable": false,
+              "configurable": true
+            },
+            {
+              "name": "lambda_sp",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": true,
+              "has_default": false,
+              "default_serializable": false,
+              "configurable": true
+            }
+          ],
+          "required": [
+            "pretrain_path",
+            "model",
+            "lambda_sp"
+          ],
+          "defaults": {},
+          "injected_params": [],
+          "accepts_extra_params": false,
+          "variadic": {
+            "args": null,
+            "kwargs": null
+          },
+          "configurable": true,
+          "issues": []
+        },
+        {
+          "scope": "loss",
+          "type": "mse",
+          "registered": "mse",
+          "module": "components.loss.mse",
+          "qualname": "Mse",
+          "params": [],
+          "required": [],
+          "defaults": {},
+          "injected_params": [],
+          "accepts_extra_params": false,
+          "variadic": {
+            "args": null,
+            "kwargs": null
+          },
+          "configurable": true,
+          "issues": []
+        }
+      ]
+    },
+    {
+      "scope": "metric",
+      "types": [
+        {
+          "scope": "metric",
+          "type": "accuracy",
+          "registered": "Accuracy",
+          "module": "components.metric.accuracy",
+          "qualname": "Accuracy",
+          "params": [
+            {
+              "name": "k",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": "float",
+              "required": true,
+              "has_default": false,
+              "default_serializable": false,
+              "configurable": true
+            }
+          ],
+          "required": [
+            "k"
+          ],
+          "defaults": {},
+          "injected_params": [],
+          "accepts_extra_params": false,
+          "variadic": {
+            "args": null,
+            "kwargs": null
+          },
+          "configurable": true,
+          "issues": []
+        },
+        {
+          "scope": "metric",
+          "type": "mae",
+          "registered": "Mae",
+          "module": "components.metric.mae",
+          "qualname": "Mae",
+          "params": [],
+          "required": [],
+          "defaults": {},
+          "injected_params": [],
+          "accepts_extra_params": false,
+          "variadic": {
+            "args": null,
+            "kwargs": null
+          },
+          "configurable": true,
+          "issues": []
+        },
+        {
+          "scope": "metric",
+          "type": "mape",
+          "registered": "Mape",
+          "module": "components.metric.mape",
+          "qualname": "Mape",
+          "params": [],
+          "required": [],
+          "defaults": {},
+          "injected_params": [],
+          "accepts_extra_params": false,
+          "variadic": {
+            "args": null,
+            "kwargs": null
+          },
+          "configurable": true,
+          "issues": []
+        },
+        {
+          "scope": "metric",
+          "type": "mse",
+          "registered": "Mse",
+          "module": "components.metric.mse",
+          "qualname": "Mse",
+          "params": [],
+          "required": [],
+          "defaults": {},
+          "injected_params": [],
+          "accepts_extra_params": false,
+          "variadic": {
+            "args": null,
+            "kwargs": null
+          },
+          "configurable": true,
+          "issues": []
+        },
+        {
+          "scope": "metric",
+          "type": "rmse",
+          "registered": "Rmse",
+          "module": "components.metric.rmse",
+          "qualname": "Rmse",
+          "params": [],
+          "required": [],
+          "defaults": {},
+          "injected_params": [],
+          "accepts_extra_params": false,
+          "variadic": {
+            "args": null,
+            "kwargs": null
+          },
+          "configurable": true,
+          "issues": []
+        }
+      ]
+    },
+    {
+      "scope": "model",
+      "types": [
+        {
+          "scope": "model",
+          "type": "cpmlp",
+          "registered": "CPMLP",
+          "module": "components.models.CPMLP",
+          "qualname": "Model",
+          "params": [
+            {
+              "name": "d_ff",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": true,
+              "has_default": false,
+              "default_serializable": false,
+              "configurable": true
+            },
+            {
+              "name": "d_model",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": true,
+              "has_default": false,
+              "default_serializable": false,
+              "configurable": true
+            },
+            {
+              "name": "charge_discharge_length",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": true,
+              "has_default": false,
+              "default_serializable": false,
+              "configurable": true
+            },
+            {
+              "name": "early_cycle_threshold",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": true,
+              "has_default": false,
+              "default_serializable": false,
+              "configurable": true
+            },
+            {
+              "name": "dropout",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": true,
+              "has_default": false,
+              "default_serializable": false,
+              "configurable": true
+            },
+            {
+              "name": "e_layers",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": true,
+              "has_default": false,
+              "default_serializable": false,
+              "configurable": true
+            },
+            {
+              "name": "d_layers",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": true,
+              "has_default": false,
+              "default_serializable": false,
+              "configurable": true
+            }
+          ],
+          "required": [
+            "d_ff",
+            "d_model",
+            "charge_discharge_length",
+            "early_cycle_threshold",
+            "dropout",
+            "e_layers",
+            "d_layers"
+          ],
+          "defaults": {},
+          "injected_params": [],
+          "accepts_extra_params": false,
+          "variadic": {
+            "args": null,
+            "kwargs": null
+          },
+          "configurable": true,
+          "issues": []
+        },
+        {
+          "scope": "model",
+          "type": "cptransformer",
+          "registered": "CPTransformer",
+          "module": "components.models.CPTransformer",
+          "qualname": "Model",
+          "params": [
+            {
+              "name": "e_layers",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": 6
+            },
+            {
+              "name": "d_layers",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": 4
+            },
+            {
+              "name": "d_ff",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": 256
+            },
+            {
+              "name": "d_model",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": 128
+            },
+            {
+              "name": "n_heads",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": 4
+            },
+            {
+              "name": "charge_discharge_length",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": 300
+            },
+            {
+              "name": "early_cycle_threshold",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": 100
+            },
+            {
+              "name": "dropout",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": 0
+            },
+            {
+              "name": "factor",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": 3
+            },
+            {
+              "name": "output_num",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": 1
+            },
+            {
+              "name": "activation",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": "relu"
+            }
+          ],
+          "required": [],
+          "defaults": {
+            "e_layers": 6,
+            "d_layers": 4,
+            "d_ff": 256,
+            "d_model": 128,
+            "n_heads": 4,
+            "charge_discharge_length": 300,
+            "early_cycle_threshold": 100,
+            "dropout": 0,
+            "factor": 3,
+            "output_num": 1,
+            "activation": "relu"
+          },
+          "injected_params": [],
+          "accepts_extra_params": false,
+          "variadic": {
+            "args": null,
+            "kwargs": null
+          },
+          "configurable": true,
+          "issues": []
+        },
+        {
+          "scope": "model",
+          "type": "externallinear",
+          "registered": "ExternalLinear",
+          "module": "components.uploaded.model.external_linear",
+          "qualname": "ExternalLinear",
+          "params": [
+            {
+              "name": "early_cycle_threshold",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": 100
+            },
+            {
+              "name": "charge_discharge_length",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": 300
+            }
+          ],
+          "required": [],
+          "defaults": {
+            "early_cycle_threshold": 100,
+            "charge_discharge_length": 300
+          },
+          "injected_params": [],
+          "accepts_extra_params": false,
+          "variadic": {
+            "args": null,
+            "kwargs": null
+          },
+          "configurable": true,
+          "issues": []
+        },
+        {
+          "scope": "model",
+          "type": "thcbatteryv2.6",
+          "registered": "THCBatteryV2.6",
+          "module": "components.models.THCBatteryV2_6",
+          "qualname": "Model",
+          "params": [
+            {
+              "name": "datafactory",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": true,
+              "has_default": false,
+              "default_serializable": false,
+              "configurable": true
+            }
+          ],
+          "required": [
+            "datafactory"
+          ],
+          "defaults": {},
+          "injected_params": [],
+          "accepts_extra_params": false,
+          "variadic": {
+            "args": null,
+            "kwargs": null
+          },
+          "configurable": true,
+          "issues": []
+        }
+      ]
+    },
+    {
+      "scope": "optimizers",
+      "types": [
+        {
+          "scope": "optimizers",
+          "type": "adambuilder",
+          "registered": "adamBuilder",
+          "module": "components.optimizers.adam",
+          "qualname": "AdamBuilder",
+          "params": [
+            {
+              "name": "model",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": true,
+              "has_default": false,
+              "default_serializable": false,
+              "configurable": true
+            },
+            {
+              "name": "lr",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": true,
+              "has_default": false,
+              "default_serializable": false,
+              "configurable": true
+            },
+            {
+              "name": "used_parameters",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": "list[str] | str | None",
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": null
+            },
+            {
+              "name": "weight_decay",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": 0
+            }
+          ],
+          "required": [
+            "model",
+            "lr"
+          ],
+          "defaults": {
+            "used_parameters": null,
+            "weight_decay": 0
+          },
+          "injected_params": [],
+          "accepts_extra_params": false,
+          "variadic": {
+            "args": null,
+            "kwargs": null
+          },
+          "configurable": true,
+          "issues": []
+        }
+      ]
+    },
+    {
+      "scope": "others",
+      "types": [
+        {
+          "scope": "others",
+          "type": "earlystop",
+          "registered": "EarlyStop",
+          "module": "components.others.earlystop",
+          "qualname": "EarlyStop",
+          "params": [
+            {
+              "name": "enable",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": true,
+              "has_default": false,
+              "default_serializable": false,
+              "configurable": true
+            },
+            {
+              "name": "patience",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": true,
+              "has_default": false,
+              "default_serializable": false,
+              "configurable": true
+            },
+            {
+              "name": "least_epoch",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": true,
+              "has_default": false,
+              "default_serializable": false,
+              "configurable": true
+            },
+            {
+              "name": "monitor",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": true,
+              "has_default": false,
+              "default_serializable": false,
+              "configurable": true
+            },
+            {
+              "name": "which_is_better",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": true,
+              "has_default": false,
+              "default_serializable": false,
+              "configurable": true
+            },
+            {
+              "name": "verbose",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": true
+            },
+            {
+              "name": "delta",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": 0.0
+            }
+          ],
+          "required": [
+            "enable",
+            "patience",
+            "least_epoch",
+            "monitor",
+            "which_is_better"
+          ],
+          "defaults": {
+            "verbose": true,
+            "delta": 0.0
+          },
+          "injected_params": [],
+          "accepts_extra_params": false,
+          "variadic": {
+            "args": null,
+            "kwargs": null
+          },
+          "configurable": true,
+          "issues": []
+        }
+      ]
+    },
+    {
+      "scope": "runtime",
+      "types": [
+        {
+          "scope": "runtime",
+          "type": "accelerator",
+          "registered": "accelerator",
+          "module": "components.others.accelerator",
+          "qualname": "build_accelerator",
+          "params": [
+            {
+              "name": "device",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": true,
+              "has_default": false,
+              "default_serializable": false,
+              "configurable": true
+            }
+          ],
+          "required": [
+            "device"
+          ],
+          "defaults": {},
+          "injected_params": [],
+          "accepts_extra_params": false,
+          "variadic": {
+            "args": null,
+            "kwargs": null
+          },
+          "configurable": true,
+          "issues": []
+        }
+      ]
+    },
+    {
+      "scope": "schedulers",
+      "types": [
+        {
+          "scope": "schedulers",
+          "type": "cosineannealinglrbuilder",
+          "registered": "cosineAnnealingLRBuilder",
+          "module": "components.scheduler.cosineAnnealingLRBuilder",
+          "qualname": "CosineAnnealingLRBuilder",
+          "params": [
+            {
+              "name": "T_max",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": 20
+            },
+            {
+              "name": "eta_min",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": 1e-08
+            }
+          ],
+          "required": [],
+          "defaults": {
+            "T_max": 20,
+            "eta_min": 1e-08
+          },
+          "injected_params": [],
+          "accepts_extra_params": false,
+          "variadic": {
+            "args": null,
+            "kwargs": null
+          },
+          "configurable": true,
+          "issues": []
+        },
+        {
+          "scope": "schedulers",
+          "type": "onecyclelrbuilder",
+          "registered": "oneCycleLRBuilder",
+          "module": "components.scheduler.OneCycleLRBuilder",
+          "qualname": "OneCycleLRBuilder",
+          "params": [
+            {
+              "name": "train_epochs",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": true,
+              "has_default": false,
+              "default_serializable": false,
+              "configurable": true
+            },
+            {
+              "name": "max_lr",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": true,
+              "has_default": false,
+              "default_serializable": false,
+              "configurable": true
+            },
+            {
+              "name": "pct_start",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": 0.2
+            }
+          ],
+          "required": [
+            "train_epochs",
+            "max_lr"
+          ],
+          "defaults": {
+            "pct_start": 0.2
+          },
+          "injected_params": [],
+          "accepts_extra_params": false,
+          "variadic": {
+            "args": null,
+            "kwargs": null
+          },
+          "configurable": true,
+          "issues": []
+        }
+      ]
+    },
+    {
+      "scope": "task",
+      "types": [
+        {
+          "scope": "task",
+          "type": "batterylifeevaluate",
+          "registered": "BatteryLifeEvaluate",
+          "module": "task.evaluate",
+          "qualname": "BatteryLifeEvaluate",
+          "params": [],
+          "required": [],
+          "defaults": {},
+          "injected_params": [
+            {
+              "name": "context",
+              "source": "context",
+              "kind": "POSITIONAL_OR_KEYWORD"
+            },
+            {
+              "name": "hook_manager",
+              "source": "hook_manager",
+              "kind": "POSITIONAL_OR_KEYWORD"
+            }
+          ],
+          "accepts_extra_params": false,
+          "variadic": {
+            "args": null,
+            "kwargs": null
+          },
+          "configurable": true,
+          "issues": []
+        },
+        {
+          "scope": "task",
+          "type": "batterylifefinetune",
+          "registered": "BatteryLifeFinetune",
+          "module": "task.batteryLife_finetune",
+          "qualname": "BatteryLifeFinetune",
+          "params": [],
+          "required": [],
+          "defaults": {},
+          "injected_params": [
+            {
+              "name": "context",
+              "source": "context",
+              "kind": "POSITIONAL_OR_KEYWORD"
+            },
+            {
+              "name": "hook_manager",
+              "source": "hook_manager",
+              "kind": "POSITIONAL_OR_KEYWORD"
+            }
+          ],
+          "accepts_extra_params": false,
+          "variadic": {
+            "args": null,
+            "kwargs": null
+          },
+          "configurable": true,
+          "issues": []
+        },
+        {
+          "scope": "task",
+          "type": "batteryliferun",
+          "registered": "BatteryLifeRun",
+          "module": "task.batteryLife_run",
+          "qualname": "BatteryLifeRun",
+          "params": [],
+          "required": [],
+          "defaults": {},
+          "injected_params": [
+            {
+              "name": "context",
+              "source": "context",
+              "kind": "POSITIONAL_OR_KEYWORD"
+            },
+            {
+              "name": "hook_manager",
+              "source": "hook_manager",
+              "kind": "POSITIONAL_OR_KEYWORD"
+            }
+          ],
+          "accepts_extra_params": false,
+          "variadic": {
+            "args": null,
+            "kwargs": null
+          },
+          "configurable": true,
+          "issues": []
+        },
+        {
+          "scope": "task",
+          "type": "lpft",
+          "registered": "LPFT",
+          "module": "task.LPFT",
+          "qualname": "LPFT",
+          "params": [
+            {
+              "name": "lp_epochs",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": 10
+            },
+            {
+              "name": "ft_epochs",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": false,
+              "has_default": true,
+              "default_serializable": true,
+              "configurable": true,
+              "default": 100
+            }
+          ],
+          "required": [],
+          "defaults": {
+            "lp_epochs": 10,
+            "ft_epochs": 100
+          },
+          "injected_params": [
+            {
+              "name": "context",
+              "source": "context",
+              "kind": "POSITIONAL_OR_KEYWORD"
+            },
+            {
+              "name": "hook_manager",
+              "source": "hook_manager",
+              "kind": "POSITIONAL_OR_KEYWORD"
+            }
+          ],
+          "accepts_extra_params": false,
+          "variadic": {
+            "args": null,
+            "kwargs": null
+          },
+          "configurable": true,
+          "issues": []
+        },
+        {
+          "scope": "task",
+          "type": "mytask",
+          "registered": "MyTask",
+          "module": "task.mytask",
+          "qualname": "MyTask",
+          "params": [],
+          "required": [],
+          "defaults": {},
+          "injected_params": [
+            {
+              "name": "context",
+              "source": "context",
+              "kind": "POSITIONAL_OR_KEYWORD"
+            },
+            {
+              "name": "hook_manager",
+              "source": "hook_manager",
+              "kind": "POSITIONAL_OR_KEYWORD"
+            }
+          ],
+          "accepts_extra_params": false,
+          "variadic": {
+            "args": null,
+            "kwargs": null
+          },
+          "configurable": true,
+          "issues": []
+        }
+      ]
+    },
+    {
+      "scope": "validate",
+      "types": [
+        {
+          "scope": "validate",
+          "type": "batterylifelogeolvalidate",
+          "registered": "batteryLifeLogEolValidate",
+          "module": "components.validate.batteryLifeLogEolValidate",
+          "qualname": "BatteryLifeLogEolValidate",
+          "params": [
+            {
+              "name": "used_metric",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": true,
+              "has_default": false,
+              "default_serializable": false,
+              "configurable": true
+            }
+          ],
+          "required": [
+            "used_metric"
+          ],
+          "defaults": {},
+          "injected_params": [],
+          "accepts_extra_params": false,
+          "variadic": {
+            "args": null,
+            "kwargs": null
+          },
+          "configurable": true,
+          "issues": []
+        },
+        {
+          "scope": "validate",
+          "type": "batterylifevalidate",
+          "registered": "BatteryLifeValidate",
+          "module": "components.validate.batteryLife_validate",
+          "qualname": "BatteryLifeValidate",
+          "params": [
+            {
+              "name": "used_metric",
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "annotation": null,
+              "required": true,
+              "has_default": false,
+              "default_serializable": false,
+              "configurable": true
+            }
+          ],
+          "required": [
+            "used_metric"
+          ],
+          "defaults": {},
+          "injected_params": [],
+          "accepts_extra_params": false,
+          "variadic": {
+            "args": null,
+            "kwargs": null
+          },
+          "configurable": true,
+          "issues": []
+        }
+      ]
+    }
+  ]
+}
